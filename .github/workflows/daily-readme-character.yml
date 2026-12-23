@@ -1,0 +1,46 @@
+name: Add daily README character
+
+on:
+  schedule:
+    - cron: "0 0 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-readme-character
+  cancel-in-progress: false
+
+jobs:
+  append-character:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Append a random alphanumeric character
+        run: |
+          python3 - <<'PY'
+          import random
+          import string
+
+          characters = string.ascii_letters + string.digits
+          character = random.SystemRandom().choice(characters)
+
+          with open("README.md", "a", encoding="utf-8") as readme:
+              readme.write(character)
+          PY
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git diff --quiet -- README.md; then
+            echo "README.md did not change."
+            exit 0
+          fi
+
+          git add README.md
+          git commit -m "Append daily character to README"
+          git push
